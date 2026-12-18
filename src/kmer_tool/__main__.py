@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 import gzip
 
-from .counter import count_kmers
+from .counter import count_kmers, count_kmers_dict
+
+
+MAX_K = 13
 
 
 def main():
@@ -15,7 +18,14 @@ def main():
     if args.k < 1:
         parser.error("k must be positive")
 
-    counts = {} # if you are using direct addressing, you'll want to change this to a list
+    # Small k: bit-shifting with a list. Large k: a dictionary
+    if args.k <= MAX_K:
+        counts = [0] * 4**args.k
+        counter = count_kmers
+    else:
+        counts = {}
+        counter = count_kmers_dict
+
     # Read fastq
     with gzip.open(args.input, "rt") as handle:
         # Read first line
@@ -33,15 +43,16 @@ def main():
             if set(seq) - set("ACGTN"):
                 exit("input must contain uppercase A/C/G/T, N, and whitespace only")
 
-            print(f"ID: {header[1:]} | Length: {len(seq)}")
-
-            counts += count_kmers(seq, args.k)
+            #print(f"ID: {header[1:]} | Length: {len(seq)}")
+            for segment in seq.split("N"):
+                if len(segment) >= args.k:
+                    counts = counter(segment, args.k, counts)
 
             # read the next line
             header = handle.readline().strip()
 
     # You probably don't want to print them! Think about what we want to do with these counts.
-    print(counts)
+    #print(counts)
 
 
 if __name__ == "__main__":
