@@ -1,4 +1,4 @@
-# def count_kmers(text: str, k: int) -> dict[str, int]:
+# def count_kmers_dict(text: str, k: int) -> dict[str, int]:
 #     """Count overlapping, case-sensitive k-mers in uppercase DNA text.
     
 #     Return only observed k-mers with positive integer counts. Return an empty
@@ -13,111 +13,6 @@
         
 #         counts[kmer] = counts.get(kmer, 0) + 1
 #     return counts
-
-
-# def count_kmers(text: str, k: int) -> dict[str, int]:
-#     if k <= 0 or k > len(text):
-#         return {}
-
-#     codes = {"A": 0, "C": 1, "G": 2, "T": 3}
-#     mask = (1 << (2 * k)) - 1
-
-#     counts: dict[int, int] = {}
-#     value = 0
-#     run = 0
-
-#     for base in text:
-#         value = ((value << 2) | codes[base]) & mask
-#         run += 1
-
-#         if run >= k:
-#             counts[value] = counts.get(value, 0) + 1
-
-#     # Decode encoded k-mers 
-#     result = {}
-#     for value, count in counts.items():
-#         kmer = ["A"] * k
-#         for i in range(k - 1, -1, -1):
-#             kmer[i] = "ACGT"[value & 0b11]
-#             value >>= 2
-#         result["".join(kmer)] = count
-
-#     return result
-
-# from concurrent.futures import ProcessPoolExecutor
-
-# def count_chunk(args: tuple[str, int, int, int]) -> dict[str, int]:
-#     text, k, start, end = args
-#     stop = min(end + k - 1, len(text))
-#     counts: dict[str, int] = {}
-
-#     for i in range(start, stop - k + 1):
-#         kmer = text[i:i + k]
-#         counts[kmer] = counts.get(kmer, 0) + 1
-
-#     return counts
-
-# def count_kmers(text: str, k: int, workers: int = 4) -> dict[str, int]:
-#     if k <= 0 or k > len(text):
-#         return {}
-
-#     chunk_size = (len(text) + workers - 1) // workers
-#     tasks = [(text, k, start, min(start + chunk_size, len(text))) for start in range(0, len(text), chunk_size)]
-
-#     total: dict[str, int] = {}
-#     with ProcessPoolExecutor(max_workers=workers) as pool:
-#         for partial in pool.map(count_chunk, tasks):
-#             for kmer, count in partial.items():
-#                 total[kmer] = total.get(kmer, 0) + count
-
-#     return total
-
-# from concurrent.futures import ProcessPoolExecutor
-# import math
-
-
-# def count_serial(text: str, k: int) -> dict[str, int]:
-#     """Count every overlapping k-mer in text (the single-process counter)."""
-#     counts: dict[str, int] = {}
-#     for i in range(len(text) - k + 1):
-#         kmer = text[i:i + k]
-#         counts[kmer] = counts.get(kmer, 0) + 1
-#     return counts
-
-
-# def split_into_chunks(text: str, k: int, workers: int) -> list[str]:
-#     num_kmers = len(text) - k + 1                      
-#     kmers_per_chunk = math.ceil(num_kmers / workers)   
-
-#     chunks = []
-#     start = 0
-#     while start < num_kmers:
-#         end = start + kmers_per_chunk + (k - 1)        
-#         chunks.append(text[start:end])
-#         start = start + kmers_per_chunk                
-#     return chunks
-
-
-# def merge_counts(partials) -> dict[str, int]:
-#     """Add the per-chunk counts into one dictionary."""
-#     total: dict[str, int] = {}
-#     for partial in partials:
-#         for kmer, count in partial.items():
-#             total[kmer] = total.get(kmer, 0) + count
-#     return total
-
-
-# def count_kmers(text: str, k: int, workers: int = 4) -> dict[str, int]:
-#     """Count overlapping k-mers in DNA text using map (count chunks) + reduce (merge)."""
-#     if k <= 0 or k > len(text):
-#         return {}
-#     if workers <= 1:
-#         return count_serial(text, k)
-
-#     chunks = split_into_chunks(text, k, workers)
-#     with ProcessPoolExecutor(max_workers=workers) as pool:
-#         partials = pool.map(count_serial, chunks, [k] * len(chunks))  # map step
-#         return merge_counts(partials) 
 
 
 import math
@@ -308,12 +203,29 @@ def count_kmers(text: str, k: int, counts: list[int]) -> dict[str, int]:
     return counts
 
 
+def kmer_to_number(kmer: str) -> int:
+    number = 0
+    for base in kmer:
+        number = number * 4 + encoding[base]
+    return number
 
 
-def count_kmers_dict(text: str, k: int, counts: dict[str, int]) -> dict[str, int]:
-    """Dictionary counter for large k, where a 4**k list would be too big.
-    Adds the k-mers of text to counts and returns it."""
+def count_kmers_dict(text: str, k: int, counts: dict[int, int]) -> dict[int, int]:
     for i in range(len(text) - k + 1):
         kmer = text[i:i + k]
-        counts[kmer] = counts.get(kmer, 0) + 1
+        number = kmer_to_number(kmer)
+
+        if number in counts:
+            counts[number] = counts[number] + 1
+        else:
+            counts[number] = 1
+
     return counts
+
+
+def decode_dict(counts: dict[int, int], k: int) -> dict[str, int]:
+    result = {}
+    for number, count in counts.items():
+        kmer = decode_kmer(number, k, decoding)
+        result[kmer] = count
+    return result
