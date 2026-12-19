@@ -1,18 +1,9 @@
-# def count_kmers_dict(text: str, k: int) -> dict[str, int]:
-#     """Count overlapping, case-sensitive k-mers in uppercase DNA text.
-    
-#     Return only observed k-mers with positive integer counts. Return an empty
-#     dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T input.
-#     Reverse complements are counted separately."""
-#     if k <= 0 or k > len(text):
-#         return {}
-
-#     counts = {}
-#     for i in range(len(text) - k + 1):
-#         kmer = text[i:i + k]
-        
-#         counts[kmer] = counts.get(kmer, 0) + 1
-#     return counts
+def count_kmers_dict(text: str, k: int, counts: dict[str, int]) -> dict[str, int]:
+    """Dict branch, string keys"""
+    for i in range(len(text) - k + 1):
+        kmer = text[i:i + k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
 
 
 import math
@@ -203,29 +194,31 @@ def count_kmers(text: str, k: int, counts: list[int]) -> dict[str, int]:
     return counts
 
 
-def kmer_to_number(kmer: str) -> int:
-    number = 0
-    for base in kmer:
-        number = number * 4 + encoding[base]
-    return number
+###### BELOW IS THE INTEGER KEY DICT BRANCH CODE #######
+
+# def kmer_to_number(kmer: str) -> int:
+#     number = 0
+#     for base in kmer:
+#         number = number * 4 + encoding[base]
+#     return number
 
 
-def count_kmers_dict(text: str, k: int, counts: dict[int, int]) -> dict[int, int]:
-    for i in range(len(text) - k + 1):
-        kmer = text[i:i + k]
-        number = kmer_to_number(kmer)
+# def count_kmers_dict(text: str, k: int, counts: dict[int, int]) -> dict[int, int]:
+#     for i in range(len(text) - k + 1):
+#         kmer = text[i:i + k]
+#         number = kmer_to_number(kmer)
 
-        if number in counts:
-            counts[number] = counts[number] + 1
-        else:
-            counts[number] = 1
+#         if number in counts:
+#             counts[number] = counts[number] + 1
+#         else:
+#             counts[number] = 1
 
-    return counts
+#     return counts
 
 
-def decode_dict(counts: dict[int, int], k: int) -> dict[str, int]:
-    result = {}
-    for number, count in counts.items():
-        kmer = decode_kmer(number, k, decoding)
-        result[kmer] = count
-    return result
+# def decode_dict(counts: dict[int, int], k: int) -> dict[str, int]:
+#     result = {}
+#     for number, count in counts.items():
+#         kmer = decode_kmer(number, k, decoding)
+#         result[kmer] = count
+#     return result
